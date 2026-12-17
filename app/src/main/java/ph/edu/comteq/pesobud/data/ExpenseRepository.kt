@@ -1,6 +1,7 @@
 package ph.edu.comteq.pesobud.data
 
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 import java.time.YearMonth
 
 // Repository for expense database operations
@@ -14,6 +15,11 @@ class ExpenseRepository(private val expenseDao: ExpenseDao) {
         val startDate = yearMonth.atDay(1)
         val endDate = yearMonth.atEndOfMonth()
         return expenseDao.getExpensesBetween(startDate, endDate)
+    }
+
+    // Find duplicate expense
+    suspend fun findDuplicate(amount: Double, category: Category, note: String, date: LocalDate): Expense? {
+        return expenseDao.findDuplicate(amount, category, note, date)
     }
 
     // Insert a new expense

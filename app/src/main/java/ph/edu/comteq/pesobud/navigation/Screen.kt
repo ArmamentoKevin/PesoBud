@@ -15,6 +15,7 @@ sealed class Screen(val route: String, val title: String? = null, val icon: Imag
     data object EditExpense : Screen("edit_expense/{expenseId}", "Edit Expense") {
         fun createRoute(expenseId: Int) = "edit_expense/$expenseId"
     }
+    data object Settings : Screen("settings", "Settings")
 
     companion object {
         val bottomBarScreens = listOf(Home, History, Budget)

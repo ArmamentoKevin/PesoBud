@@ -15,17 +15,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ph.edu.comteq.pesobud.data.BudgetStatus
 import ph.edu.comteq.pesobud.data.BudgetSummary
 import ph.edu.comteq.pesobud.data.formatMoney
+import ph.edu.comteq.pesobud.ui.theme.ErrorRed
+import ph.edu.comteq.pesobud.ui.theme.GreenCardBg
 import ph.edu.comteq.pesobud.ui.theme.GreenLightBg
 import ph.edu.comteq.pesobud.ui.theme.GreenPrimary
 import ph.edu.comteq.pesobud.ui.theme.TextPrimary
 import ph.edu.comteq.pesobud.ui.theme.TextSecondary
+import ph.edu.comteq.pesobud.ui.theme.WarningAmber
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -39,8 +41,8 @@ fun BudgetSummaryCard(
 
     // Dynamic progress bar color based on budget status
     val progressColor = when (budgetSummary.status) {
-        BudgetStatus.OVER_BUDGET -> Color(0xFFEF4444)
-        BudgetStatus.NEAR_LIMIT -> Color(0xFFF59E0B)
+        BudgetStatus.OVER_BUDGET -> ErrorRed
+        BudgetStatus.NEAR_LIMIT -> WarningAmber
         else -> GreenPrimary
     }
 
@@ -82,7 +84,7 @@ fun BudgetSummaryCard(
                 LinearProgressIndicator(
                     progress = { progress },
                     color = progressColor,
-                    trackColor = Color(0xFFC8E6C9),
+                    trackColor = GreenCardBg,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
@@ -114,7 +116,7 @@ fun BudgetSummaryCard(
                     Text(
                         text = remainingText,
                         fontSize = 13.sp,
-                        color = if (budgetSummary.status == BudgetStatus.OVER_BUDGET) Color(0xFFEF4444) else GreenPrimary,
+                        color = if (budgetSummary.status == BudgetStatus.OVER_BUDGET && budgetSummary.spent > budgetSummary.budget) ErrorRed else GreenPrimary,
                         fontWeight = FontWeight.Bold
                     )
                 }

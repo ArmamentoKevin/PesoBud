@@ -13,12 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ph.edu.comteq.pesobud.data.BudgetStatus
 import ph.edu.comteq.pesobud.data.BudgetSummary
+import ph.edu.comteq.pesobud.ui.theme.ErrorRedBg
+import ph.edu.comteq.pesobud.ui.theme.ErrorRedText
+import ph.edu.comteq.pesobud.ui.theme.WarningAmberBg
+import ph.edu.comteq.pesobud.ui.theme.WarningAmberText
+import ph.edu.comteq.pesobud.ui.theme.WarningTextAmber
 
 @Composable
 fun BudgetWarningBanner(
@@ -32,18 +36,18 @@ fun BudgetWarningBanner(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFFEF3C7))
+                .background(WarningAmberBg)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = "Warning",
-                tint = Color(0xFFD97706),
+                tint = WarningTextAmber,
                 modifier = Modifier.padding(end = 8.dp)
             )
             Text(
                 text = "You've used ${budgetSummary.percentageUsed}% of your budget",
-                color = Color(0xFF92400E),
+                color = WarningAmberText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -55,18 +59,18 @@ fun BudgetWarningBanner(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFFEE2E2))
+                .background(ErrorRedBg)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = "Warning",
-                tint = Color(0xFFDC2626),
+                tint = ErrorRedText,
                 modifier = Modifier.padding(end = 8.dp)
             )
             Text(
                 text = "You've gone over your monthly budget",
-                color = Color(0xFF991B1B),
+                color = ErrorRedText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )

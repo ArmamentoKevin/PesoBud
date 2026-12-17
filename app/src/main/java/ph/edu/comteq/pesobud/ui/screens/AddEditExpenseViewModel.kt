@@ -25,7 +25,8 @@ data class AddEditExpenseUiState(
     val amountError: String? = null,
     val dateError: String? = null,
     val isEditMode: Boolean = false,
-    val isDatePickerOpen: Boolean = false
+    val isDatePickerOpen: Boolean = false,
+    val showDuplicateDialog: Boolean = false
 )
 
 // ViewModel managing form input, validation, saving, and deleting
@@ -37,13 +38,13 @@ class AddEditExpenseViewModel(
     private val _uiState = MutableStateFlow(AddEditExpenseUiState(isEditMode = expenseId != null))
     val uiState: StateFlow<AddEditExpenseUiState> = _uiState.asStateFlow()
 
-    // Shared flow to trigger snackbar message on save or update
-    private val _saveEvent = MutableSharedFlow<Unit>()
-    val saveEvent: SharedFlow<Unit> = _saveEvent.asSharedFlow()
-
     // Shared flow to safely navigate back if expense ID is not found
     private val _notFoundEvent = MutableSharedFlow<Unit>()
     val notFoundEvent: SharedFlow<Unit> = _notFoundEvent.asSharedFlow()
+
+    // Shared flow for database error messages
+    private val _errorEvent = MutableSharedFlow<String>()
+    val errorEvent: SharedFlow<String> = _errorEvent.asSharedFlow()
 
     // Hold the loaded expense object for delete and undo
     var loadedExpense: Expense? = null
@@ -52,19 +53,23 @@ class AddEditExpenseViewModel(
     init {
         if (expenseId != null) {
             viewModelScope.launch {
-                val existing = expenseRepository.getById(expenseId)
-                if (existing != null) {
-                    loadedExpense = existing
-                    _uiState.update {
-                        it.copy(
-                            amountText = existing.amount.toString(),
-                            selectedCategory = existing.category,
-                            noteText = existing.note,
-                            date = existing.date
-                        )
+                try {
+                    val existing = expenseRepository.getById(expenseId)
+                    if (existing != null) {
+                        loadedExpense = existing
+                        _uiState.update {
+                            it.copy(
+                                amountText = existing.amount.toString(),
+                                selectedCategory = existing.category,
+                                noteText = existing.note,
+                                date = existing.date
+                            )
+                        }
+                    } else {
+                        _notFoundEvent.emit(Unit)
                     }
-                } else {
-                    _notFoundEvent.emit(Unit)
+                } catch (e: Exception) {
+                    _errorEvent.emit("Something went wrong. Please try again.")
                 }
             }
         }
@@ -95,19 +100,27 @@ class AddEditExpenseViewModel(
         _uiState.update { it.copy(isDatePickerOpen = isOpen) }
     }
 
+    fun dismissDuplicateDialog() {
+        _uiState.update { it.copy(showDuplicateDialog = false) }
+    }
+
     // Delete expense and pass deleted expense object to callback
     fun deleteExpense(onDeleted: (Expense) -> Unit) {
         val expenseToDelete = loadedExpense
         if (expenseToDelete != null) {
             viewModelScope.launch {
-                expenseRepository.delete(expenseToDelete)
-                onDeleted(expenseToDelete)
+                try {
+                    expenseRepository.delete(expenseToDelete)
+                    onDeleted(expenseToDelete)
+                } catch (e: Exception) {
+                    _errorEvent.emit("Something went wrong. Please try again.")
+                }
             }
         }
     }
 
     // Validate inputs and save expense
-    fun saveExpense(onSuccess: () -> Unit) {
+    fun saveExpense(forceSave: Boolean = false, onSuccess: () -> Unit) {
         val currentState = _uiState.value
         var isValid = true
 
@@ -149,25 +162,48 @@ class AddEditExpenseViewModel(
         }
 
         val validAmount = trimmedAmount.toDouble()
+        val trimmedNote = currentState.noteText.trim()
 
-        // Save expense through repository
         viewModelScope.launch {
-            val newExpense = Expense(
-                id = expenseId ?: 0,
-                amount = validAmount,
-                category = currentState.selectedCategory,
-                note = currentState.noteText.trim(),
-                date = currentState.date
-            )
-
-            if (expenseId == null) {
-                expenseRepository.insert(newExpense)
-            } else {
-                expenseRepository.update(newExpense)
+            // Duplicate protection when ADDING an expense
+            if (expenseId == null && !forceSave) {
+                try {
+                    val duplicate = expenseRepository.findDuplicate(
+                        amount = validAmount,
+                        category = currentState.selectedCategory,
+                        note = trimmedNote,
+                        date = currentState.date
+                    )
+                    if (duplicate != null) {
+                        _uiState.update { it.copy(showDuplicateDialog = true) }
+                        return@launch
+                    }
+                } catch (e: Exception) {
+                    _errorEvent.emit("Something went wrong. Please try again.")
+                    return@launch
+                }
             }
 
-            _saveEvent.emit(Unit)
-            onSuccess()
+            // Save or update in database with error handling
+            try {
+                val newExpense = Expense(
+                    id = expenseId ?: 0,
+                    amount = validAmount,
+                    category = currentState.selectedCategory,
+                    note = trimmedNote,
+                    date = currentState.date
+                )
+
+                if (expenseId == null) {
+                    expenseRepository.insert(newExpense)
+                } else {
+                    expenseRepository.update(newExpense)
+                }
+
+                onSuccess()
+            } catch (e: Exception) {
+                _errorEvent.emit("Something went wrong. Please try again.")
+            }
         }
     }
 }

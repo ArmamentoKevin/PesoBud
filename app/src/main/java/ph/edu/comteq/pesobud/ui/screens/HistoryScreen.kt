@@ -49,8 +49,14 @@ import ph.edu.comteq.pesobud.navigation.BottomNavigationBar
 import ph.edu.comteq.pesobud.navigation.Screen
 import ph.edu.comteq.pesobud.ui.components.EmptyStateView
 import ph.edu.comteq.pesobud.ui.components.ExpenseItemRow
+import ph.edu.comteq.pesobud.ui.theme.BackgroundLight
+import ph.edu.comteq.pesobud.ui.theme.BorderLight
 import ph.edu.comteq.pesobud.ui.theme.GreenPrimary
 import ph.edu.comteq.pesobud.ui.theme.PesoBudTheme
+import ph.edu.comteq.pesobud.ui.theme.TextDark
+import ph.edu.comteq.pesobud.ui.theme.TextMuted
+import ph.edu.comteq.pesobud.ui.theme.TextPrimary
+import ph.edu.comteq.pesobud.ui.theme.TextSecondary
 
 @Composable
 fun HistoryScreen(
@@ -105,7 +111,7 @@ fun HistoryScreenContent(
                 text = "Expense History",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1E293B)
+                color = TextPrimary
             )
 
             // Button to open add expense screen
@@ -117,7 +123,7 @@ fun HistoryScreenContent(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = null,
+                    contentDescription = "Add Expense",
                     tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
@@ -132,12 +138,12 @@ fun HistoryScreenContent(
         OutlinedTextField(
             value = uiState.searchQuery,
             onValueChange = onSearchQueryChange,
-            placeholder = { Text("Search by note...", color = Color(0xFF94A3B8)) },
+            placeholder = { Text("Search by note...", color = TextMuted) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = "Search",
-                    tint = Color(0xFF64748B)
+                    tint = TextSecondary
                 )
             },
             trailingIcon = {
@@ -146,7 +152,7 @@ fun HistoryScreenContent(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Clear search",
-                            tint = Color(0xFF64748B)
+                            tint = TextSecondary
                         )
                     }
                 }
@@ -154,7 +160,7 @@ fun HistoryScreenContent(
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = GreenPrimary,
-                unfocusedBorderColor = Color(0xFFE2E8F0)
+                unfocusedBorderColor = BorderLight
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -166,7 +172,7 @@ fun HistoryScreenContent(
             text = "Filter by Category",
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF334155)
+            color = TextDark
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -186,8 +192,8 @@ fun HistoryScreenContent(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = GreenPrimary,
                         selectedLabelColor = Color.White,
-                        containerColor = Color(0xFFF1F5F9),
-                        labelColor = Color(0xFF475569)
+                        containerColor = BackgroundLight,
+                        labelColor = TextDark
                     ),
                     shape = RoundedCornerShape(20.dp),
                     border = null

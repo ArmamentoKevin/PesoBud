@@ -17,12 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ph.edu.comteq.pesobud.ui.theme.EmptyIconBg
 import ph.edu.comteq.pesobud.ui.theme.GreenPrimary
+import ph.edu.comteq.pesobud.ui.theme.TextMuted
+import ph.edu.comteq.pesobud.ui.theme.TextPrimary
+import ph.edu.comteq.pesobud.ui.theme.TextSecondary
 
 @Composable
 fun EmptyStateView(
@@ -41,12 +44,12 @@ fun EmptyStateView(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(120.dp)
-                .background(Color(0xFFE0F2FE), CircleShape)
+                .background(EmptyIconBg, CircleShape)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
                 contentDescription = null,
-                tint = Color(0xFF94A3B8),
+                tint = TextMuted,
                 modifier = Modifier.size(64.dp)
             )
             Icon(
@@ -65,7 +68,7 @@ fun EmptyStateView(
             text = title,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF1E293B)
+            color = TextPrimary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -73,7 +76,7 @@ fun EmptyStateView(
         Text(
             text = message,
             fontSize = 14.sp,
-            color = Color(0xFF64748B),
+            color = TextSecondary,
             textAlign = TextAlign.Center
         )
     }

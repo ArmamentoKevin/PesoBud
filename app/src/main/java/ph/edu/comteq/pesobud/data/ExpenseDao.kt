@@ -28,6 +28,10 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses WHERE id = :id")
     suspend fun getById(id: Int): Expense?
 
+    // Check for exact duplicate expense
+    @Query("SELECT * FROM expenses WHERE amount = :amount AND category = :category AND note = :note AND date = :date LIMIT 1")
+    suspend fun findDuplicate(amount: Double, category: Category, note: String, date: LocalDate): Expense?
+
     // Get all expenses sorted by date and id
     @Query("SELECT * FROM expenses ORDER BY date DESC, id DESC")
     fun getAllExpenses(): Flow<List<Expense>>
@@ -35,4 +39,8 @@ interface ExpenseDao {
     // Get expenses between two dates for monthly total
     @Query("SELECT * FROM expenses WHERE date >= :startDate AND date <= :endDate ORDER BY date DESC, id DESC")
     fun getExpensesBetween(startDate: LocalDate, endDate: LocalDate): Flow<List<Expense>>
+
+    // Get expenses for a specific date (used by notification worker)
+    @Query("SELECT * FROM expenses WHERE date = :date")
+    suspend fun getExpensesForDateSync(date: LocalDate): List<Expense>
 }

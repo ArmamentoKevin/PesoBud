@@ -3,6 +3,7 @@ package ph.edu.comteq.pesobud.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,7 +32,7 @@ data class BudgetUiState(
 // ViewModel managing monthly budget input, validation, and status calculations
 class BudgetViewModel(
     private val budgetRepository: BudgetRepository,
-    expenseRepository: ExpenseRepository
+    private val expenseRepository: ExpenseRepository
 ) : ViewModel() {
 
     // Null means the user has not typed anything in the input field yet
@@ -41,8 +43,24 @@ class BudgetViewModel(
     private val _saveEvent = MutableSharedFlow<Unit>()
     val saveEvent: SharedFlow<Unit> = _saveEvent.asSharedFlow()
 
+    // Shared flow for database error messages
+    private val _errorEvent = MutableSharedFlow<String>()
+    val errorEvent: SharedFlow<String> = _errorEvent.asSharedFlow()
+
+    private val currentMonthFlow = MutableStateFlow(YearMonth.now())
+
+    fun refreshMonth() {
+        val now = YearMonth.now()
+        if (currentMonthFlow.value != now) {
+            currentMonthFlow.value = now
+        }
+    }
+
     // Current month expenses flow
-    private val currentMonthExpensesFlow = expenseRepository.getExpensesForMonth(YearMonth.now())
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val currentMonthExpensesFlow = currentMonthFlow.flatMapLatest { month ->
+        expenseRepository.getExpensesForMonth(month)
+    }
 
     // Combine budget and monthly expenses into BudgetUiState
     val uiState: StateFlow<BudgetUiState> = combine(
@@ -82,7 +100,7 @@ class BudgetViewModel(
         _budgetError.update { null }
     }
 
-    // Validate input and save budget to Room database
+    // Validate input and save budget to Room database with error handling
     fun saveBudget() {
         val rawInput = _budgetInputText.value
         val textToValidate = if (rawInput == null) {
@@ -126,8 +144,12 @@ class BudgetViewModel(
         }
 
         viewModelScope.launch {
-            budgetRepository.upsertBudget(Budget(id = 1, amount = amount))
-            _saveEvent.emit(Unit)
+            try {
+                budgetRepository.upsertBudget(Budget(id = 1, amount = amount))
+                _saveEvent.emit(Unit)
+            } catch (e: Exception) {
+                _errorEvent.emit("Something went wrong. Please try again.")
+            }
         }
     }
 }

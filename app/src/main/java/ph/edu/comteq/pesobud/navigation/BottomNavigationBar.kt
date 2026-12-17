@@ -29,11 +29,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ph.edu.comteq.pesobud.ui.theme.GreenPrimary
 import ph.edu.comteq.pesobud.ui.theme.PesoBudTheme
+import ph.edu.comteq.pesobud.ui.theme.TextMuted
 
 @Composable
 fun BottomNavigationBar(
@@ -64,30 +64,14 @@ fun BottomNavigationBar(
             BottomNavItem(
                 screen = Screen.Home,
                 isSelected = activeRoute == Screen.Home.route,
-                onClick = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                onClick = { navController.navigateToTab(Screen.Home.route) }
             )
 
             // History tab
             BottomNavItem(
                 screen = Screen.History,
                 isSelected = activeRoute == Screen.History.route,
-                onClick = {
-                    navController.navigate(Screen.History.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                onClick = { navController.navigateToTab(Screen.History.route) }
             )
 
             // Center + Button
@@ -115,15 +99,7 @@ fun BottomNavigationBar(
             BottomNavItem(
                 screen = Screen.Budget,
                 isSelected = activeRoute == Screen.Budget.route,
-                onClick = {
-                    navController.navigate(Screen.Budget.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                onClick = { navController.navigateToTab(Screen.Budget.route) }
             )
         }
     }
@@ -135,7 +111,7 @@ private fun BottomNavItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val color = if (isSelected) GreenPrimary else Color(0xFF94A3B8)
+    val color = if (isSelected) GreenPrimary else TextMuted
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

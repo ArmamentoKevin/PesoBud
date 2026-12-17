@@ -63,6 +63,7 @@ import kotlin.math.max
 fun BudgetScreen(
     onNavigateBack: () -> Unit = {},
     onBudgetSaved: () -> Unit = {},
+    onError: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: BudgetViewModel = viewModel(
         factory = BudgetViewModelFactory(
@@ -73,10 +74,21 @@ fun BudgetScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        viewModel.refreshMonth()
+    }
+
     // Trigger save callback when saveEvent is emitted
     LaunchedEffect(Unit) {
         viewModel.saveEvent.collect {
             onBudgetSaved()
+        }
+    }
+
+    // Handle database error messages
+    LaunchedEffect(Unit) {
+        viewModel.errorEvent.collect { errorMessage ->
+            onError(errorMessage)
         }
     }
 

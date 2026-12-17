@@ -18,10 +18,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,25 +39,35 @@ import ph.edu.comteq.pesobud.ui.components.BudgetSummaryCard
 import ph.edu.comteq.pesobud.ui.components.ExpenseItemRow
 import ph.edu.comteq.pesobud.ui.theme.GreenPrimary
 import ph.edu.comteq.pesobud.ui.theme.PesoBudTheme
+import ph.edu.comteq.pesobud.ui.theme.TextMuted
+import ph.edu.comteq.pesobud.ui.theme.TextPrimary
+import ph.edu.comteq.pesobud.ui.theme.TextSecondary
 
 @Composable
 fun HomeScreen(
     onNavigateToHistory: () -> Unit,
     onNavigateToEditExpense: (Int) -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(
         factory = HomeViewModelFactory(
             (LocalContext.current.applicationContext as PesoBudApplication).expenseRepository,
-            (LocalContext.current.applicationContext as PesoBudApplication).budgetRepository
+            (LocalContext.current.applicationContext as PesoBudApplication).budgetRepository,
+            (LocalContext.current.applicationContext as PesoBudApplication).settingsRepository
         )
     )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        viewModel.refreshMonth()
+    }
+
     HomeScreenContent(
         uiState = uiState,
         onNavigateToHistory = onNavigateToHistory,
         onNavigateToEditExpense = onNavigateToEditExpense,
+        onNavigateToSettings = onNavigateToSettings,
         modifier = modifier
     )
 }
@@ -67,6 +77,7 @@ fun HomeScreenContent(
     uiState: HomeUiState,
     onNavigateToHistory: () -> Unit,
     onNavigateToEditExpense: (Int) -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -85,16 +96,24 @@ fun HomeScreenContent(
             ) {
                 Column {
                     Text(
-                        text = "Hi, Kevin!",
+                        text = "Hi, ${uiState.userName}!",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
+                        color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Here's your monthly overview.",
                         fontSize = 14.sp,
-                        color = Color(0xFF64748B)
+                        color = TextSecondary
+                    )
+                }
+
+                IconButton(onClick = onNavigateToSettings) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        tint = TextPrimary
                     )
                 }
             }
@@ -116,7 +135,7 @@ fun HomeScreenContent(
                     text = "Recent Expenses",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = TextPrimary
                 )
 
                 TextButton(onClick = onNavigateToHistory) {
@@ -137,7 +156,7 @@ fun HomeScreenContent(
                 Text(
                     text = "No recent expenses yet.",
                     fontSize = 14.sp,
-                    color = Color(0xFF94A3B8),
+                    color = TextMuted,
                     modifier = Modifier.padding(vertical = 24.dp)
                 )
             }
@@ -171,12 +190,14 @@ fun HomeScreenPreview() {
         ) { innerPadding ->
             HomeScreenContent(
                 uiState = HomeUiState(
+                    userName = "Student",
                     totalSpentThisMonth = 0.0,
                     budgetSummary = BudgetSummary(0.0, 0.0, 0.0, 0, BudgetStatus.NO_BUDGET),
                     recentExpenses = emptyList()
                 ),
                 onNavigateToHistory = {},
                 onNavigateToEditExpense = {},
+                onNavigateToSettings = {},
                 modifier = Modifier.padding(innerPadding)
             )
         }

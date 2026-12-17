@@ -63,6 +63,7 @@ import ph.edu.comteq.pesobud.data.Category
 import ph.edu.comteq.pesobud.data.Expense
 import ph.edu.comteq.pesobud.data.formatDate
 import ph.edu.comteq.pesobud.ui.components.DeleteConfirmationDialog
+import ph.edu.comteq.pesobud.ui.components.DuplicateConfirmationDialog
 import ph.edu.comteq.pesobud.ui.theme.GreenPrimary
 import ph.edu.comteq.pesobud.ui.theme.PesoBudTheme
 import java.time.Instant
@@ -87,6 +88,7 @@ fun AddEditExpenseScreen(
     onExpenseSaved: () -> Unit = {},
     onExpenseUpdated: () -> Unit = {},
     onExpenseDeleted: (Expense) -> Unit = {},
+    onError: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AddEditExpenseViewModel = viewModel(
         factory = AddEditExpenseViewModelFactory(
@@ -104,6 +106,26 @@ fun AddEditExpenseScreen(
         }
     }
 
+    // Handle database error messages
+    LaunchedEffect(Unit) {
+        viewModel.errorEvent.collect { errorMessage ->
+            onError(errorMessage)
+        }
+    }
+
+    if (uiState.showDuplicateDialog) {
+        DuplicateConfirmationDialog(
+            onDismiss = { viewModel.dismissDuplicateDialog() },
+            onConfirmSave = {
+                viewModel.dismissDuplicateDialog()
+                viewModel.saveExpense(forceSave = true) {
+                    onExpenseSaved()
+                    onNavigateBack()
+                }
+            }
+        )
+    }
+
     AddEditExpenseContent(
         uiState = uiState,
         onAmountChange = viewModel::onAmountChange,
@@ -113,12 +135,12 @@ fun AddEditExpenseScreen(
         setDatePickerOpen = viewModel::setDatePickerOpen,
         onSaveClick = {
             if (uiState.isEditMode) {
-                viewModel.saveExpense {
+                viewModel.saveExpense(forceSave = false) {
                     onExpenseUpdated()
                     onNavigateBack()
                 }
             } else {
-                viewModel.saveExpense {
+                viewModel.saveExpense(forceSave = false) {
                     onExpenseSaved()
                     onNavigateBack()
                 }

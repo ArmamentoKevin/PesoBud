@@ -4,6 +4,7 @@ import android.app.Application
 import ph.edu.comteq.pesobud.data.BudgetRepository
 import ph.edu.comteq.pesobud.data.ExpenseRepository
 import ph.edu.comteq.pesobud.data.PesoBudDatabase
+import ph.edu.comteq.pesobud.data.SettingsRepository
 
 // Application class holding database and repository instances
 class PesoBudApplication : Application() {
@@ -16,4 +17,7 @@ class PesoBudApplication : Application() {
 
     // Budget repository instance
     val budgetRepository by lazy { BudgetRepository(database.budgetDao()) }
+
+    // Settings repository instance
+    val settingsRepository by lazy { SettingsRepository(this) }
 }

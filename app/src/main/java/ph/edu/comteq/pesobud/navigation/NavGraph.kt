@@ -1,5 +1,7 @@
 package ph.edu.comteq.pesobud.navigation
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -7,13 +9,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,12 +28,15 @@ import ph.edu.comteq.pesobud.ui.screens.AddEditExpenseScreen
 import ph.edu.comteq.pesobud.ui.screens.BudgetScreen
 import ph.edu.comteq.pesobud.ui.screens.HistoryScreen
 import ph.edu.comteq.pesobud.ui.screens.HomeScreen
+import ph.edu.comteq.pesobud.ui.screens.SettingsScreen
 import ph.edu.comteq.pesobud.ui.screens.SplashScreen
 import ph.edu.comteq.pesobud.ui.theme.PesoBudTheme
 
 @Composable
 fun NavGraph(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    openAddExpense: Boolean = false,
+    onAddExpenseHandled: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as? PesoBudApplication
@@ -42,6 +47,17 @@ fun NavGraph(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+
+    // Handle deep link / notification launch targeting Add Expense screen ONCE per request
+    LaunchedEffect(openAddExpense) {
+        if (openAddExpense) {
+            onAddExpenseHandled()
+            navController.navigate(Screen.Home.route) {
+                popUpTo(Screen.Splash.route) { inclusive = true }
+            }
+            navController.navigate(Screen.AddExpense.route)
+        }
+    }
 
     val shouldShowBottomBar = currentRoute in listOf(
         Screen.Home.route,
@@ -81,16 +97,13 @@ fun NavGraph(
             composable(Screen.Home.route) {
                 HomeScreen(
                     onNavigateToHistory = {
-                        navController.navigate(Screen.History.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navController.navigateToTab(Screen.History.route)
                     },
                     onNavigateToEditExpense = { expenseId ->
                         navController.navigate(Screen.EditExpense.createRoute(expenseId))
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Settings.route)
                     }
                 )
             }
@@ -108,10 +121,17 @@ fun NavGraph(
 
             composable(Screen.Budget.route) {
                 BudgetScreen(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        navController.navigateToTab(Screen.Home.route)
+                    },
                     onBudgetSaved = {
                         coroutineScope.launch {
                             snackbarHostState.showSnackbar("Budget saved")
+                        }
+                    },
+                    onError = { errorMessage ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(errorMessage)
                         }
                     }
                 )
@@ -124,6 +144,11 @@ fun NavGraph(
                     onExpenseSaved = {
                         coroutineScope.launch {
                             snackbarHostState.showSnackbar("Expense saved")
+                        }
+                    },
+                    onError = { errorMessage ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(errorMessage)
                         }
                     }
                 )
@@ -150,7 +175,42 @@ fun NavGraph(
                                 duration = SnackbarDuration.Short
                             )
                             if (result == SnackbarResult.ActionPerformed) {
-                                application?.expenseRepository?.insert(deletedExpense)
+                                try {
+                                    application?.expenseRepository?.insert(deletedExpense)
+                                } catch (e: Exception) {
+                                    snackbarHostState.showSnackbar("Something went wrong. Please try again.")
+                                }
+                            }
+                        }
+                    },
+                    onError = { errorMessage ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(errorMessage)
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.Settings.route) {
+                SettingsScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onSettingsSaved = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Settings saved")
+                        }
+                    },
+                    onNotificationBlocked = {
+                        coroutineScope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = "Notifications are blocked. You can allow them in app settings.",
+                                actionLabel = "Open settings",
+                                duration = SnackbarDuration.Long
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                context.startActivity(intent)
                             }
                         }
                     }
